@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-declare module 'pdfjs-dist/build/pdf.worker.min.mjs?url' {
+declare module 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url' {
   const url: string;
   export default url;
 }
@@ -22,6 +22,10 @@ interface ColdiDesktopBridge {
   getAppVersion?: () => Promise<string>;
   installUpdateNow?: () => Promise<void>;
   onUpdateReady?: (callback: (info: { version: string }) => void) => () => void;
+  exportHtmlToPdf?: (
+    html: string,
+    defaultFileName: string
+  ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
 }
 
 interface Window {

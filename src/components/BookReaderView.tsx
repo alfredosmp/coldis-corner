@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Download,
   Eraser,
   Highlighter,
   Quote,
@@ -25,6 +26,7 @@ import {
   type ParsedSection,
 } from '../services/documentParser';
 import { buildSnippet, tokenizeQuery } from '../services/searchEngine';
+import { downloadStoredBook, exportToDocx, exportToPdf } from '../services/exportDocument';
 import {
   annotateHtmlWithGlossary,
   extractPdfGlossaryHits,
@@ -113,6 +115,7 @@ export function BookReaderView({
   const [inBookQuery, setInBookQuery] = useState(initialSearchQuery ?? '');
   const [glossaryDrawerOpen, setGlossaryDrawerOpen] = useState(false);
   const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [glossaryMarksOn, setGlossaryMarksOn] = useState(defaultGlossaryMarks);
   const [pdfGlossaryHits, setPdfGlossaryHits] = useState<PdfGlossaryHit[]>([]);
   const [glossaryPopover, setGlossaryPopover] = useState<ActiveGlossaryPopover | null>(null);
@@ -634,6 +637,80 @@ export function BookReaderView({
             <BookMarked className="w-3.5 h-3.5" />
             <span className="hidden lg:inline">Glosario</span>
           </button>
+
+          {/* Download Book (Original, Word .docx, or PDF .pdf) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setDownloadMenuOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-lavender-50 dark:bg-midnight-850 border-lavender-200/70 dark:border-midnight-700 text-[#5A4574] dark:text-[#D1C3E5] hover:border-accent transition-colors"
+              title="Descargar documento en Word o PDF"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Descargar</span>
+            </button>
+
+            {downloadMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-52 rounded-2xl bg-white dark:bg-midnight-900 border border-lavender-200 dark:border-midnight-700 shadow-soft-lg py-1.5 z-40">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setDownloadMenuOpen(false);
+                    await downloadStoredBook(book);
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#3F2D57] dark:text-[#E8DEF6] hover:bg-lavender-50 dark:hover:bg-midnight-800"
+                >
+                  <Download className="w-3.5 h-3.5 text-accent dark:text-lavender-300 shrink-0" />
+                  <span>Archivo original ({book.format.toUpperCase()})</span>
+                </button>
+
+                {book.format !== 'docx' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setDownloadMenuOpen(false);
+                      const fullHtml =
+                        book.format === 'pdf'
+                          ? bookChunks
+                              .map((c) => `<h3>${c.locationLabel}</h3><p>${c.text}</p>`)
+                              .join('\n')
+                          : sections.map((s) => `<h2>${s.title}</h2>${s.html}`).join('\n');
+                      await exportToDocx({
+                        title: book.title,
+                        subtitle: book.author || subject?.name,
+                        htmlContent: fullHtml,
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#3F2D57] dark:text-[#E8DEF6] hover:bg-lavender-50 dark:hover:bg-midnight-800"
+                  >
+                    <Download className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span>Descargar en Word (.docx)</span>
+                  </button>
+                )}
+
+                {book.format !== 'pdf' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setDownloadMenuOpen(false);
+                      const fullHtml = sections
+                        .map((s) => `<h2>${s.title}</h2>${s.html}`)
+                        .join('\n');
+                      await exportToPdf({
+                        title: book.title,
+                        subtitle: book.author || subject?.name,
+                        htmlContent: fullHtml,
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#3F2D57] dark:text-[#E8DEF6] hover:bg-lavender-50 dark:hover:bg-midnight-800"
+                  >
+                    <Download className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                    <span>Descargar en PDF (.pdf)</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Split-View Notes toggle */}
           <button

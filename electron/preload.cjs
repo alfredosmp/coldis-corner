@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('coldiDesktop', {
   openExternal: (url) => ipcRenderer.invoke('coldi:open-external', url),
   getAppVersion: () => ipcRenderer.invoke('coldi:get-app-version'),
   installUpdateNow: () => ipcRenderer.invoke('coldi:install-update'),
+  exportHtmlToPdf: (html, defaultFileName) =>
+    ipcRenderer.invoke('coldi:export-html-to-pdf', { html, defaultFileName }),
   onUpdateReady: (callback) => {
     const handler = (_event, info) => callback(info);
     ipcRenderer.on('coldi:update-ready', handler);

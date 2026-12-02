@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardPaste,
+  Download,
   Eraser,
   Highlighter,
   Quote,
@@ -25,6 +26,7 @@ import {
   extractPdfGlossaryHits,
   type PdfGlossaryHit,
 } from '../services/glossaryMatcher';
+import { downloadStoredBook } from '../services/exportDocument';
 import type {
   BookHighlight,
   BookItem,
@@ -483,6 +485,14 @@ export function EmbeddedBookPane({
               <ClipboardPaste className="w-3 h-3" />
             </button>
           )}
+
+          <button
+            onClick={() => downloadStoredBook(book)}
+            className="p-1.5 rounded-xl bg-lavender-50 dark:bg-midnight-850 border border-lavender-200 dark:border-midnight-700 text-[#5A4574] dark:text-[#D1C3E5] hover:text-accent transition-colors"
+            title={`Descargar ${book.title} (${book.format.toUpperCase()})`}
+          >
+            <Download className="w-3.5 h-3.5" />
+          </button>
 
           <button
             onClick={onClosePane}

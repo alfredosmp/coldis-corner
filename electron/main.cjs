@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -297,5 +297,50 @@ ipcMain.handle('coldi:start-google-oauth', async (_event, authUrl) => {
 ipcMain.handle('coldi:open-external', async (_event, url) => {
   if (typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'))) {
     await shell.openExternal(url);
+  }
+});
+
+ipcMain.handle('coldi:export-html-to-pdf', async (_event, payload) => {
+  const html = payload?.html || '';
+  const defaultFileName = payload?.defaultFileName || 'Coldis-Corner.pdf';
+  if (!html) return { ok: false, error: 'Empty HTML' };
+
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow || undefined, {
+    title: 'Guardar como PDF',
+    defaultPath: path.join(app.getPath('documents'), defaultFileName),
+    filters: [{ name: 'Documento PDF', extensions: ['pdf'] }],
+  });
+
+  if (canceled || !filePath) {
+    return { ok: false, cancelled: true };
+  }
+
+  let printWin = null;
+  try {
+    printWin = new BrowserWindow({
+      show: false,
+      width: 900,
+      height: 1100,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+      },
+    });
+
+    await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    const pdfBuffer = await printWin.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'Letter',
+      margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 },
+    });
+
+    fs.writeFileSync(filePath, pdfBuffer);
+    return { ok: true, filePath };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'PDF export error' };
+  } finally {
+    if (printWin && !printWin.isDestroyed()) {
+      printWin.destroy();
+    }
   }
 });

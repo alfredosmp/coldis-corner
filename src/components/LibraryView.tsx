@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
+  Download,
   Edit3,
   FileText,
   Heart,
@@ -20,6 +21,7 @@ import {
   parseAndIndexDocument,
   type DocumentImportResult,
 } from '../services/documentParser';
+import { downloadStoredBook } from '../services/exportDocument';
 import type {
   BookFormat,
   BookItem,
@@ -505,6 +507,16 @@ export function LibraryView({
                           >
                             <Edit3 className="w-3.5 h-3.5 text-accent dark:text-lavender-300" />
                             <span>Editar datos</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              downloadStoredBook(book);
+                            }}
+                            className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#3F2D57] dark:text-[#E8DEF6] hover:bg-lavender-50 dark:hover:bg-midnight-800"
+                          >
+                            <Download className="w-3.5 h-3.5 text-emerald-500" />
+                            <span>Descargar ({book.format.toUpperCase()})</span>
                           </button>
                           <button
                             onClick={() => {

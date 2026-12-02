@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
   Columns2,
+  Download,
   FileText,
   GitBranch,
   Highlighter,
@@ -29,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { SUBJECT_COLORS } from '../data/subjectStyles';
+import { exportToDocx, exportToPdf } from '../services/exportDocument';
 import {
   extractFlashcardsFromNote,
   findLiveBookSuggestions,
@@ -239,6 +241,7 @@ export function NotesOutlinesView({
   // Color picker popovers for Word toolbar
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [hlPickerOpen, setHlPickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   // Flashcards, Summary & Visual Outline Generator Modals
   const [generatedCards, setGeneratedCards] = useState<GeneratedFlashcardDraft[] | null>(null);
@@ -876,6 +879,88 @@ export function NotesOutlinesView({
                 </button>
               </>
             )}
+
+            {/* Download as Word (.docx) or PDF (.pdf) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-lavender-50 dark:bg-midnight-850 hover:bg-lavender-100 dark:hover:bg-midnight-800 border border-lavender-200 dark:border-midnight-700 text-[#4A3861] dark:text-[#E4DCF4] text-xs font-bold transition-colors"
+                title="Descargar en Word o PDF"
+              >
+                <Download className="w-3.5 h-3.5 text-accent dark:text-lavender-300" />
+                <span className="hidden sm:inline">Descargar</span>
+              </button>
+
+              {exportMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-48 rounded-2xl bg-white dark:bg-midnight-900 border border-lavender-200 dark:border-midnight-700 shadow-soft-lg py-1.5 z-40">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setExportMenuOpen(false);
+                      const resolvedTitle = getResolvedNoteTitle(activeNote);
+                      const subjName = activeNote.subjectId
+                        ? subjectMap.get(activeNote.subjectId)?.name
+                        : undefined;
+                      const subtitle = [
+                        subjName,
+                        formatNoteDateBadge(activeNote.createdAt),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      await exportToDocx({
+                        title: resolvedTitle,
+                        subtitle,
+                        htmlContent: isRichDoc
+                          ? editorRef.current?.innerHTML ?? activeNote.htmlContent ?? ''
+                          : undefined,
+                        plainContent: isRichDoc
+                          ? editorRef.current?.innerText ?? activeNote.content ?? ''
+                          : undefined,
+                        outlineNodes: activeNote.kind === 'outline' ? activeNote.outlineNodes : undefined,
+                      });
+                      showToast('Descargado en Word');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#3F2D57] dark:text-[#E8DEF6] hover:bg-lavender-50 dark:hover:bg-midnight-800"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span>Descargar Word (.docx)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setExportMenuOpen(false);
+                      const resolvedTitle = getResolvedNoteTitle(activeNote);
+                      const subjName = activeNote.subjectId
+                        ? subjectMap.get(activeNote.subjectId)?.name
+                        : undefined;
+                      const subtitle = [
+                        subjName,
+                        formatNoteDateBadge(activeNote.createdAt),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      await exportToPdf({
+                        title: resolvedTitle,
+                        subtitle,
+                        htmlContent: isRichDoc
+                          ? editorRef.current?.innerHTML ?? activeNote.htmlContent ?? ''
+                          : undefined,
+                        plainContent: isRichDoc
+                          ? editorRef.current?.innerText ?? activeNote.content ?? ''
+                          : undefined,
+                        outlineNodes: activeNote.kind === 'outline' ? activeNote.outlineNodes : undefined,
+                      });
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#3F2D57] dark:text-[#E8DEF6] hover:bg-lavender-50 dark:hover:bg-midnight-800"
+                  >
+                    <Download className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                    <span>Descargar PDF (.pdf)</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               onClick={() => {

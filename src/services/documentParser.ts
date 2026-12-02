@@ -1,11 +1,12 @@
 import JSZip from 'jszip';
 import mammoth from 'mammoth';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type { BookFormat, BookTextChunk } from '../types/models';
 import { normalizeText } from '../utils/text';
 
-// Bundle PDF.js worker locally for 100% offline desktop/PWA support
+// Use PDF.js legacy build (includes ES2025/2026 polyfills like Map.prototype.getOrInsertComputed)
+// so PDFs render reliably on Electron 40, Windows 11, Android Chrome, and iOS Safari!
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export { pdfjsLib };
